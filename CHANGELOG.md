@@ -25,11 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Themes now keep secondary text and primary buttons/links at WCAG AA contrast (4.5:1) in every theme and mode; Nord (light), Tokyo Night (light) and Solarized (dark) accents and the Catppuccin and Rosé Pine light text colors were adjusted slightly to get there, and the dashboard goal Save button follows the theme's button colors
-- Dashboard activity groups one person's updates to a book (added, started, progress) into a single row with a progress bar; finished books stay separate rows, and updates more than a day apart are not merged
-- Dashboard activity rows are compact (small cover, title and story on two lines, time and progress on the right) in one shared list, about half the height of the previous cards
-- Dashboard activity shows an icon and color accent per row (finished, milestone, started, added, progress) and groups rows under Today / Yesterday / date headings in the viewer's timezone
-- Dashboard activity shows the latest 10 rows with a "Show more" link that reveals 10 more at a time (works without JavaScript)
-- Dashboard shows a personal summary when you have no friends: reading streak, days read in the last 7 days and books finished, a yearly book goal ring (set it right on the dashboard), and a strip of recently finished covers
+- Dashboard redesigned around your own year: a calendar of all twelve months shows every day you read (darker for more reading) and every day you finished a book, with books finished, streak and yearly goal (editable in place) above it. Below it, what you are reading now with progress, recently finished covers, and your friends' activity as plain one-line updates grouped under Today / Yesterday / date headings in the viewer's timezone, with "Show more" that works without JavaScript. The yearly summary now shows for everyone, not only users without friends; activity updates to one book are still merged into a single line (finished books stay separate)
 - Book detail page redesigned with a cover-focused hero layout and separate cards for reading state, dates, shelves, and description
 - Total pages editing now lives inside the reading-state card instead of a separate awkward section
 - README rewritten for people running ChapterLane: Docker quick start, settings, HTTPS and reverse proxy notes, importing, KOReader sync, updates and backups

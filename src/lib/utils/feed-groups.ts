@@ -172,18 +172,6 @@ function summarize({ events }: OpenGroup): FeedGroup {
 	};
 }
 
-export type FeedAccent = 'finished' | 'milestone' | 'started' | 'added' | 'progress' | 'other';
-
-/** Picks the most notable thing that happened in a group; drives its icon and color. */
-export function groupAccent(group: FeedGroup): FeedAccent {
-	if (group.finished) return 'finished';
-	if (group.milestone !== null) return 'milestone';
-	if (group.steps.some((step) => step.kind === 'started')) return 'started';
-	if (group.steps.some((step) => step.kind === 'added')) return 'added';
-	if (group.steps.some((step) => step.kind === 'progress')) return 'progress';
-	return 'other';
-}
-
 function dayKeyOfMs(ms: number, local: boolean): string {
 	const date = new Date(ms);
 	const year = local ? date.getFullYear() : date.getUTCFullYear();

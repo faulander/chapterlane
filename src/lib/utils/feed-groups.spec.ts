@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-	dayKey,
-	dayRelation,
-	groupAccent,
-	groupFeedEvents,
-	type FeedEventLike
-} from './feed-groups';
+import { dayKey, dayRelation, groupFeedEvents, type FeedEventLike } from './feed-groups';
 
 let counter = 0;
 function event(
@@ -139,43 +133,6 @@ describe('groupFeedEvents', () => {
 		expect(group.actorName).toBe('Anna B.');
 		expect(group.steps).toEqual([{ kind: 'progress', page: null, percent: null }]);
 		expect(group.percent).toBeNull();
-	});
-});
-
-describe('groupAccent', () => {
-	const accentOf = (...events: FeedEventLike[]) => groupAccent(groupFeedEvents(events)[0]);
-	const milestone = event({
-		created_at: '2026-10-01 12:00:00',
-		event_type: 'progress_milestone',
-		payload_json: JSON.stringify({ percent: 25 })
-	});
-	const started = event({ created_at: '2026-10-01 10:00:00', event_type: 'book_started' });
-
-	it('prefers finished, then milestone, then started, then added, then plain progress', () => {
-		expect(
-			accentOf(event({ created_at: '2026-10-01 12:00:00', event_type: 'book_completed' }))
-		).toBe('finished');
-		expect(accentOf(milestone, started)).toBe('milestone');
-		expect(accentOf(progress('2026-10-01 12:00:00', 30), started)).toBe('started');
-		expect(
-			accentOf(
-				progress('2026-10-01 12:00:00', 30),
-				event({ created_at: '2026-10-01 10:00:00', event_type: 'book_added' })
-			)
-		).toBe('added');
-		expect(accentOf(progress('2026-10-01 12:00:00', 30))).toBe('progress');
-	});
-
-	it('falls back to other for status-only changes', () => {
-		expect(
-			accentOf(
-				event({
-					created_at: '2026-10-01 12:00:00',
-					event_type: 'status_changed',
-					payload_json: JSON.stringify({ status_label: 'On Hold' })
-				})
-			)
-		).toBe('other');
 	});
 });
 

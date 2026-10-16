@@ -1,4 +1,5 @@
 import { getDb } from './connection';
+import type { YearActivity } from '../../utils/year-calendar';
 import { currentStreak, daysReadThisWeek } from '../../utils/reading-streak';
 
 export interface RecentlyFinishedBook {
@@ -79,4 +80,34 @@ export function getSoloStats(userId: string, goal: number | null, now = new Date
 		goal,
 		recentlyFinished
 	};
+}
+
+/** Per-day reading activity and finish days for the year band (UTC days). */
+export function getYearActivity(userId: string, year: number): YearActivity {
+	const db = getDb();
+	const entries: Record<string, number> = {};
+	const rows = db
+		.prepare(
+			`SELECT date(pe.created_at) AS day, COUNT(*) AS n
+			FROM progress_entries pe
+			JOIN user_books ub ON ub.id = pe.user_book_id
+			WHERE ub.user_id = ? AND strftime('%Y', pe.created_at) = ?
+			GROUP BY day`
+		)
+		.all(userId, String(year)) as { day: string; n: number }[];
+	for (const row of rows) entries[row.day] = row.n;
+
+	const finished = (
+		db
+			.prepare(
+				`SELECT DISTINCT date(ub.finished_at) AS day
+				FROM user_books ub
+				JOIN status_definitions sd ON sd.id = ub.current_status_id
+				WHERE ub.user_id = ? AND sd.system_category = 'completed'
+					AND ub.finished_at IS NOT NULL AND strftime('%Y', ub.finished_at) = ?`
+			)
+			.all(userId, String(year)) as { day: string }[]
+	).map((row) => row.day);
+
+	return { entries, finished };
 }

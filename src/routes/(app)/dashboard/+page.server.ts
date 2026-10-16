@@ -3,9 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { getFeedForUser, getUserEvents } from '$lib/server/db/feed';
 import { groupFeedEvents } from '$lib/utils/feed-groups';
 import { getUserBooks } from '$lib/server/db/library';
-import { getStatusesForUser } from '$lib/server/db/statuses';
-import { getFriends } from '$lib/server/db/friends';
-import { getSoloStats } from '$lib/server/db/dashboard-stats';
+import { getSoloStats, getYearActivity } from '$lib/server/db/dashboard-stats';
 import { setYearlyBookGoal } from '$lib/server/db/users';
 
 // Raw events fetched before grouping; many progress updates collapse into few rows.
@@ -14,6 +12,7 @@ const FEED_EVENT_LIMIT = 150;
 const FEED_PAGE_SIZE = 10;
 
 export const load: PageServerLoad = async ({ parent, url }) => {
+	const now = new Date();
 	const { user } = await parent();
 	let events = getFeedForUser(user.id, FEED_EVENT_LIMIT);
 	let ownFeed = false;
@@ -28,7 +27,6 @@ export const load: PageServerLoad = async ({ parent, url }) => {
 		? Math.max(FEED_PAGE_SIZE, Math.min(requested, FEED_EVENT_LIMIT))
 		: FEED_PAGE_SIZE;
 	const activeBooks = getUserBooks(user.id, { statusCategory: 'active' });
-	const statuses = getStatusesForUser(user.id);
 
 	return {
 		user,
@@ -42,9 +40,9 @@ export const load: PageServerLoad = async ({ parent, url }) => {
 					}
 				: null,
 		activeBooks,
-		statuses,
-		// Friends get a social feed; everyone else gets a personal summary.
-		solo: getFriends(user.id).length === 0 ? getSoloStats(user.id, user.yearly_book_goal) : null
+		stats: getSoloStats(user.id, user.yearly_book_goal, now),
+		yearActivity: getYearActivity(user.id, now.getUTCFullYear()),
+		today: now.toISOString().slice(0, 10)
 	};
 };
 
