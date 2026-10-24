@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Upload, FolderOpen } from 'svelte-lucide';
+	import { Upload, FolderOpen, RefreshCw } from 'svelte-lucide';
 	import { href } from '$lib/utils/navigation';
 	import * as m from '$lib/paraglide/messages';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -8,6 +8,9 @@
 	let { data, form } = $props();
 	let source = $state('goodreads');
 	let isCalibre = $derived(source === 'calibre');
+	let lastCalibre = $derived(
+		data.jobs.find((j) => j.source === 'calibre' && j.status === 'completed' && j.calibre_path)
+	);
 </script>
 
 <svelte:head>
@@ -85,6 +88,25 @@
 			</form>
 		{/if}
 	</div>
+
+	{#if lastCalibre}
+		<form
+			method="POST"
+			action="?/resync"
+			class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
+		>
+			<div>
+				<p class="text-sm font-medium text-gray-900 dark:text-white">{m.import_calibre_resync()}</p>
+				<p class="text-xs text-gray-500 dark:text-gray-400">
+					{m.import_calibre_resync_hint({ path: lastCalibre.calibre_path ?? '' })}
+				</p>
+			</div>
+			<Button type="submit">
+				<RefreshCw size="16" class="mr-1" />
+				{m.import_calibre_resync()}
+			</Button>
+		</form>
+	{/if}
 
 	{#if data.jobs.length > 0}
 		<div class="space-y-2">

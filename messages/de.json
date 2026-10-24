@@ -258,5 +258,7 @@
 	"logs_details": "Details",
 	"logs_older": "Ältere Einträge",
 
-	"import_calibre_start_import": "Import starten"
+	"import_calibre_start_import": "Import starten",
+	"import_calibre_resync": "Calibre-Bibliothek neu abgleichen",
+	"import_calibre_resync_hint": "Importiert nur Bücher aus {path}, die noch nicht in deiner Bibliothek sind."
 }

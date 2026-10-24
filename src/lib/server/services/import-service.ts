@@ -186,6 +186,25 @@ export function startCalibreImport(
 	return jobId;
 }
 
+/**
+ * Re-sync a Calibre library: parse it again and mark every book the user already
+ * has in their library as skipped, so only new books are imported.
+ * Returns the job id; call executeImport to run it.
+ */
+export function startCalibreResync(
+	userId: string,
+	calibrePath: string,
+	statusColumnId: number | null
+): string {
+	const jobId = startCalibreImport(userId, calibrePath, statusColumnId);
+	for (const row of getImportRows(jobId)) {
+		if (row.matched_book_id && getUserBook(userId, row.matched_book_id)) {
+			updateImportRow(row.id, { user_action: 'skip' });
+		}
+	}
+	return jobId;
+}
+
 export function executeImport(jobId: string, userId: string, language: string = 'en'): void {
 	updateImportJob(jobId, { status: 'importing' });
 

@@ -1,8 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { existsSync } from 'fs';
 import type { Actions, PageServerLoad } from './$types';
-import { startImport } from '$lib/server/services/import-service';
-import { getUserImportJobs } from '$lib/server/db/imports';
+import { startImport, startCalibreResync, executeImport } from '$lib/server/services/import-service';
+import { getUserImportJobs, getImportJob, updateImportJob } from '$lib/server/db/imports';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = locals.user!;
@@ -46,5 +46,28 @@ export const actions: Actions = {
 		}
 
 		throw redirect(302, `/import/calibre?path=${encodeURIComponent(calibrePath)}`);
+	},
+
+	resync: async ({ locals }) => {
+		const user = locals.user!;
+		const last = getUserImportJobs(user.id).find(
+			(j) => j.source === 'calibre' && j.status === 'completed' && j.calibre_path
+		);
+		if (!last?.calibre_path) {
+			return fail(400, { error: 'No previous Calibre import found' });
+		}
+		if (!existsSync(`${last.calibre_path}/metadata.db`)) {
+			return fail(400, { error: `metadata.db not found at ${last.calibre_path}` });
+		}
+
+		const statusColumn = last.calibre_status_column ? parseInt(last.calibre_status_column, 10) : null;
+		const jobId = startCalibreResync(user.id, last.calibre_path, statusColumn);
+		if (getImportJob(jobId)?.status === 'failed') {
+			return fail(500, { error: getImportJob(jobId)?.error_message ?? 'Re-sync failed' });
+		}
+
+		updateImportJob(jobId, { status: 'importing' });
+		setTimeout(() => executeImport(jobId, user.id), 50);
+		throw redirect(302, `/import/${jobId}/summary`);
 	}
 };
