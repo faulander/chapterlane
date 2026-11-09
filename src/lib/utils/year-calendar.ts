@@ -1,15 +1,16 @@
 export interface YearActivity {
-	/** Progress entries per UTC day (YYYY-MM-DD). */
-	entries: Record<string, number>;
-	/** UTC days on which a book was finished. */
-	finished: string[];
+	/** Pages read per UTC day (YYYY-MM-DD), estimated from progress-entry deltas. */
+	pages: Record<string, number>;
+	/** Titles of books finished on each UTC day (YYYY-MM-DD). */
+	finishedBooks: Record<string, string[]>;
 }
 
 export interface CalendarDay {
 	date: string;
-	/** 0 = no reading; 1–3 = light to heavy (1, 2–3, 4+ progress entries). */
+	/** 0 = no reading; 1–3 = light to heavy pages read that day. */
 	level: 0 | 1 | 2 | 3;
-	finished: boolean;
+	pages: number;
+	finishedTitles: string[];
 	future: boolean;
 	today: boolean;
 }
@@ -22,10 +23,10 @@ export interface CalendarMonth {
 	days: CalendarDay[];
 }
 
-function level(entries: number): CalendarDay['level'] {
-	if (entries <= 0) return 0;
-	if (entries === 1) return 1;
-	if (entries <= 3) return 2;
+function level(pages: number): CalendarDay['level'] {
+	if (pages <= 0) return 0;
+	if (pages < 20) return 1;
+	if (pages < 50) return 2;
 	return 3;
 }
 
@@ -35,16 +36,17 @@ export function buildYearCalendar(
 	activity: YearActivity,
 	today: string
 ): CalendarMonth[] {
-	const finished = new Set(activity.finished);
 	return Array.from({ length: 12 }, (_, month) => {
 		const first = new Date(Date.UTC(year, month, 1));
 		const length = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 		const days = Array.from({ length }, (_, index) => {
 			const date = new Date(Date.UTC(year, month, index + 1)).toISOString().slice(0, 10);
+			const pages = activity.pages[date] ?? 0;
 			return {
 				date,
-				level: level(activity.entries[date] ?? 0),
-				finished: finished.has(date),
+				level: level(pages),
+				pages,
+				finishedTitles: activity.finishedBooks[date] ?? [],
 				future: date > today,
 				today: date === today
 			};

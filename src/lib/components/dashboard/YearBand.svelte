@@ -15,7 +15,7 @@
 	let editingGoal = $state(false);
 
 	const months = $derived(buildYearCalendar(stats.year, activity, today));
-	const daysRead = $derived(Object.keys(activity.entries).length);
+	const daysRead = $derived(Object.keys(activity.pages).length);
 	const monthFormat = $derived(
 		new Intl.DateTimeFormat(getLocale(), { month: 'short', timeZone: 'UTC' })
 	);
@@ -36,19 +36,23 @@
 	];
 
 	function cellClass(day: CalendarDay): string {
-		const parts = ['aspect-square'];
-		if (day.finished) parts.push('rounded-full bg-gray-900 dark:bg-white');
-		else parts.push('rounded-[2px]', levelClass[day.level]);
+		const parts = [
+			'aspect-square transition-all duration-150 hover:z-10 hover:scale-110 cursor-help'
+		];
+		if (day.finishedTitles.length > 0)
+			parts.push('rounded-full bg-gray-900 shadow-sm dark:bg-white');
+		else parts.push('rounded-[3px]', levelClass[day.level]);
 		if (day.future) parts.push('opacity-40');
-		if (day.today)
-			parts.push('outline outline-1 outline-offset-1 outline-gray-900 dark:outline-white');
+		if (day.today) parts.push('outline outline-2 outline-offset-1 outline-indigo-500');
 		return parts.join(' ');
 	}
 
 	function cellTitle(day: CalendarDay): string {
 		const date = dayFormat.format(new Date(`${day.date}T00:00:00Z`));
-		if (day.finished) return `${date} · ${m.dash_year_day_finished()}`;
-		return day.level > 0 ? `${date} · ${m.dash_year_day_read()}` : date;
+		const parts = [date];
+		if (day.pages > 0) parts.push(m.dash_year_day_pages({ count: String(day.pages) }));
+		for (const title of day.finishedTitles) parts.push(m.dash_year_day_finished({ title }));
+		return parts.join(' · ');
 	}
 
 	const booksLabel = $derived(
@@ -76,7 +80,7 @@
 		</p>
 	</div>
 
-	<div class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+	<div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
 		<div
 			role="img"
 			aria-label={m.dash_year_aria({
@@ -84,14 +88,16 @@
 				days: String(daysRead),
 				books: String(stats.booksFinishedThisYear)
 			})}
-			class="grid grid-cols-3 gap-x-4 gap-y-5 sm:grid-cols-4 lg:grid-cols-6"
+			class="grid grid-cols-3 gap-x-5 gap-y-6 sm:grid-cols-4 lg:grid-cols-6"
 		>
 			{#each months as month (month.month)}
 				<div>
-					<p class="mb-1.5 text-xs text-gray-600 dark:text-gray-400">
+					<p
+						class="mb-2 text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400"
+					>
 						{monthFormat.format(new Date(Date.UTC(stats.year, month.month, 1)))}
 					</p>
-					<div class="grid grid-cols-7 gap-[3px]">
+					<div class="grid grid-cols-7 gap-1">
 						{#each Array(month.offset).keys() as index (index)}
 							<span></span>
 						{/each}
@@ -104,15 +110,15 @@
 		</div>
 
 		<div
-			class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-gray-600 dark:text-gray-400"
+			class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-gray-600 dark:text-gray-400"
 			aria-hidden="true"
 		>
 			<span class="inline-flex items-center gap-1.5"
-				><i class="size-2.5 rounded-[2px] bg-indigo-200 dark:bg-indigo-800"
+				><i class="size-2.5 rounded-[3px] bg-indigo-200 dark:bg-indigo-800"
 				></i>{m.dash_year_legend_read()}</span
 			>
 			<span class="inline-flex items-center gap-1.5"
-				><i class="size-2.5 rounded-[2px] bg-indigo-600 dark:bg-indigo-400"
+				><i class="size-2.5 rounded-[3px] bg-indigo-600 dark:bg-indigo-400"
 				></i>{m.dash_year_legend_more()}</span
 			>
 			<span class="inline-flex items-center gap-1.5"

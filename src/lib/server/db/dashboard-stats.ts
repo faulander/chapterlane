@@ -82,32 +82,64 @@ export function getSoloStats(userId: string, goal: number | null, now = new Date
 	};
 }
 
-/** Per-day reading activity and finish days for the year band (UTC days). */
+/** Per-day pages read and finish days (with book titles) for the year band (UTC days). */
 export function getYearActivity(userId: string, year: number): YearActivity {
 	const db = getDb();
-	const entries: Record<string, number> = {};
+	const pages: Record<string, number> = {};
 	const rows = db
 		.prepare(
-			`SELECT date(pe.created_at) AS day, COUNT(*) AS n
-			FROM progress_entries pe
-			JOIN user_books ub ON ub.id = pe.user_book_id
-			WHERE ub.user_id = ? AND strftime('%Y', pe.created_at) = ?
+			`WITH progress_points AS (
+				SELECT pe.user_book_id, pe.created_at,
+					CASE
+						WHEN pe.page IS NOT NULL THEN pe.page
+						WHEN pe.percent IS NOT NULL AND ub.user_total_pages IS NOT NULL
+							THEN CAST(pe.percent * ub.user_total_pages / 100.0 AS INTEGER)
+						ELSE NULL
+					END as page_value
+				FROM progress_entries pe
+				JOIN user_books ub ON ub.id = pe.user_book_id
+				WHERE ub.user_id = ?
+			), progress_deltas AS (
+				SELECT user_book_id, created_at, page_value,
+					COALESCE(
+						LAG(page_value) OVER (PARTITION BY user_book_id ORDER BY created_at),
+						0
+					) as previous_page_value
+				FROM progress_points
+				WHERE page_value IS NOT NULL
+			)
+			SELECT date(created_at) AS day,
+				SUM(
+					CASE
+						WHEN page_value > previous_page_value THEN page_value - previous_page_value
+						ELSE 0
+					END
+				) AS n
+			FROM progress_deltas
+			WHERE strftime('%Y', created_at) = ?
 			GROUP BY day`
 		)
 		.all(userId, String(year)) as { day: string; n: number }[];
-	for (const row of rows) entries[row.day] = row.n;
+	for (const row of rows) pages[row.day] = row.n;
 
-	const finished = (
-		db
-			.prepare(
-				`SELECT DISTINCT date(ub.finished_at) AS day
-				FROM user_books ub
-				JOIN status_definitions sd ON sd.id = ub.current_status_id
-				WHERE ub.user_id = ? AND sd.system_category = 'completed'
-					AND ub.finished_at IS NOT NULL AND strftime('%Y', ub.finished_at) = ?`
-			)
-			.all(userId, String(year)) as { day: string }[]
-	).map((row) => row.day);
+	const finishedBooks: Record<string, string[]> = {};
+	const finishedRows = db
+		.prepare(
+			`SELECT date(ub.finished_at) AS day,
+				COALESCE(btt.translated_title, b.original_title) AS title
+			FROM user_books ub
+			JOIN status_definitions sd ON sd.id = ub.current_status_id
+			JOIN books b ON b.id = ub.book_id
+			LEFT JOIN book_title_translations btt ON btt.book_id = b.id
+				AND btt.language_code = (SELECT preferred_language FROM users WHERE id = ub.user_id)
+			WHERE ub.user_id = ? AND sd.system_category = 'completed'
+				AND ub.finished_at IS NOT NULL AND strftime('%Y', ub.finished_at) = ?
+			ORDER BY ub.finished_at`
+		)
+		.all(userId, String(year)) as { day: string; title: string }[];
+	for (const row of finishedRows) {
+		(finishedBooks[row.day] ??= []).push(row.title);
+	}
 
-	return { entries, finished };
+	return { pages, finishedBooks };
 }
