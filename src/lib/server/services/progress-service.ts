@@ -13,6 +13,7 @@ export interface LogProgressInput {
 	percent?: number | null;
 	readingPlaceId?: string | null;
 	note?: string | null;
+	readAt?: string;
 }
 
 export function logProgress(
@@ -45,7 +46,8 @@ export function logProgress(
 		page,
 		percent,
 		reading_place_id: input.readingPlaceId,
-		note: input.note
+		note: input.note,
+		created_at: input.readAt
 	});
 
 	// Update current progress on user_books
@@ -59,10 +61,23 @@ export function logProgress(
 	if (book) {
 		let milestoneEmitted = false;
 		if (percent !== null) {
-			milestoneEmitted = emitProgressMilestone(userBook.user_id, input.userBookId, userBook.book_id, book.original_title, percent);
+			milestoneEmitted = emitProgressMilestone(
+				userBook.user_id,
+				input.userBookId,
+				userBook.book_id,
+				book.original_title,
+				percent
+			);
 		}
 		if (!milestoneEmitted) {
-			emitProgressLogged(userBook.user_id, input.userBookId, userBook.book_id, book.original_title, page, percent);
+			emitProgressLogged(
+				userBook.user_id,
+				input.userBookId,
+				userBook.book_id,
+				book.original_title,
+				page,
+				percent
+			);
 		}
 	}
 

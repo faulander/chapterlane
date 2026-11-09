@@ -8,12 +8,13 @@ export function createProgressEntry(data: {
 	percent?: number | null;
 	reading_place_id?: string | null;
 	note?: string | null;
+	created_at?: string;
 }): string {
 	const id = generateId();
 	getDb()
 		.prepare(
-			`INSERT INTO progress_entries (id, user_book_id, page, percent, reading_place_id, note)
-			VALUES (?, ?, ?, ?, ?, ?)`
+			`INSERT INTO progress_entries (id, user_book_id, page, percent, reading_place_id, note, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, COALESCE(datetime(?), datetime('now')))`
 		)
 		.run(
 			id,
@@ -21,7 +22,8 @@ export function createProgressEntry(data: {
 			data.page ?? null,
 			data.percent ?? null,
 			data.reading_place_id ?? null,
-			data.note ?? null
+			data.note ?? null,
+			data.created_at ?? null
 		);
 	return id;
 }

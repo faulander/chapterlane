@@ -310,6 +310,7 @@ end
 
 function ChapterLane:enqueue(event)
     event.event_id = random.uuid()
+    event.read_at = event.read_at or os.date("!%Y-%m-%dT%H:%M:%SZ")
     self.queue[#self.queue + 1] = event
     self:save() -- Persist the ID before the first request, so an uncertain reply is retry-safe.
 end

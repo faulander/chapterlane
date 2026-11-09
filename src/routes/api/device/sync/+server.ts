@@ -35,10 +35,13 @@ export const POST: RequestHandler = async ({ request }) => {
 				!Number.isFinite(event.percent) ||
 				event.percent < 0 ||
 				event.percent > 100)) ||
-		(event.status === undefined && event.percent === undefined)
+		(event.status === undefined && event.percent === undefined) ||
+		(event.read_at !== undefined &&
+			(typeof event.read_at !== 'string' || Number.isNaN(Date.parse(event.read_at))))
 	) {
 		return json({ error: 'Invalid event' }, { status: 400 });
 	}
+	const readAt = typeof event.read_at === 'string' ? event.read_at : undefined;
 
 	const userBook = getUserBook(credentials.userId, event.book_id);
 	if (!userBook) return json({ error: 'Book not in library' }, { status: 404 });
@@ -85,7 +88,11 @@ export const POST: RequestHandler = async ({ request }) => {
 				});
 		}
 		if (event.percent !== undefined) {
-			const progress = logProgress({ userBookId: userBook.id, percent: event.percent as number });
+			const progress = logProgress({
+				userBookId: userBook.id,
+				percent: event.percent as number,
+				readAt
+			});
 			if (!progress.success) throw new Error(progress.error);
 		}
 		if (event.status === 'completed') {
