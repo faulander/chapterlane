@@ -1,35 +1,18 @@
 import type { PageServerLoad } from './$types';
-import {
-	getBooksCompletedByMonth,
-	getPagesReadByMonth,
-	getBooksByLanguage,
-	getBooksByStatus,
-	getTopAuthors,
-	AUTHOR_SCOPES,
-	type AuthorScope,
-	getAveragePages,
-	getActiveReadsCount,
-	getBooksByReadingPlace
-} from '$lib/server/db/stats';
-import { getUserBookCount } from '$lib/server/db/library';
+import { getStats } from '$lib/server/db/stats';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
-	const user = locals.user!;
-	const year = parseInt(url.searchParams.get('year') || String(new Date().getFullYear()), 10);
-	const requestedScope = url.searchParams.get('authors') as AuthorScope;
-	const authorScope = AUTHOR_SCOPES.includes(requestedScope) ? requestedScope : 'read';
-
-	return {
-		year,
-		totalBooks: getUserBookCount(user.id),
-		activeReads: getActiveReadsCount(user.id),
-		avgPages: getAveragePages(user.id),
-		completedByMonth: getBooksCompletedByMonth(user.id, year),
-		pagesReadByMonth: getPagesReadByMonth(user.id, year),
-		byLanguage: getBooksByLanguage(user.id),
-		byStatus: getBooksByStatus(user.id),
-		authorScope,
-		topAuthors: getTopAuthors(user.id, authorScope),
-		byReadingPlace: getBooksByReadingPlace(user.id)
-	};
+export const load: PageServerLoad = ({ locals, url }) => {
+	const today = new Date().toISOString().slice(0, 10);
+	const current = Number(today.slice(0, 4));
+	const value = url.searchParams.get('year');
+	const year =
+		value === 'all'
+			? null
+			: Number(value) >= 1000 && Number(value) <= current && Number.isInteger(Number(value))
+				? Number(value)
+				: current;
+	const scope = url.searchParams.get('authors');
+	const authorScope: 'read' | 'wanted' | 'all' =
+		scope === 'wanted' || scope === 'all' ? scope : 'read';
+	return { ...getStats(locals.user!.id, year, today), authorScope };
 };
