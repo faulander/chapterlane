@@ -1,5 +1,7 @@
 import { createLogger } from '../utils/logger';
-import { createProgressEntry } from '../db/progress';
+import { progressTimestamp } from '../progress-date';
+import { progress_invalid_date } from '$lib/paraglide/messages';
+import { createProgressEntry, getLatestProgress } from '../db/progress';
 import { getUserBookById, updateUserBook } from '../db/library';
 import { getBookById } from '../db/books';
 import { getStatusById } from '../db/statuses';
@@ -16,11 +18,33 @@ export interface LogProgressInput {
 	readAt?: string;
 }
 
+export function logManualProgress(userId: string, userBookId: string, data: FormData) {
+	const day = String(data.get('read_date') ?? '');
+	const readAt = day ? progressTimestamp(day, String(data.get('time_zone') ?? '')) : undefined;
+	if (readAt === null) return { success: false as const, error: progress_invalid_date() };
+
+	const page = data.get('page');
+	const percent = data.get('percent');
+	return logProgress(
+		{
+			userBookId,
+			page: page ? parseInt(String(page), 10) : null,
+			percent: percent ? parseFloat(String(percent)) : null,
+			readingPlaceId: String(data.get('reading_place_id') ?? '') || null,
+			note: String(data.get('note') ?? '') || null,
+			readAt
+		},
+		userId
+	);
+}
+
 export function logProgress(
-	input: LogProgressInput
+	input: LogProgressInput,
+	userId?: string
 ): { success: true } | { success: false; error: string } {
 	const userBook = getUserBookById(input.userBookId);
-	if (!userBook) return { success: false, error: 'Book not found in library' };
+	if (!userBook || (userId && userBook.user_id !== userId))
+		return { success: false, error: 'Book not found in library' };
 
 	// Check that book is in an Active status
 	if (userBook.current_status_id) {
@@ -41,7 +65,7 @@ export function logProgress(
 		percent = Math.round((page / userBook.user_total_pages) * 10000) / 100;
 	}
 
-	createProgressEntry({
+	const entryId = createProgressEntry({
 		user_book_id: input.userBookId,
 		page,
 		percent,
@@ -49,6 +73,11 @@ export function logProgress(
 		note: input.note,
 		created_at: input.readAt
 	});
+
+	// Backfilled history must not replace a newer position or announce it as a new milestone.
+	if (input.readAt && getLatestProgress(input.userBookId)?.id !== entryId) {
+		return { success: true };
+	}
 
 	// Update current progress on user_books
 	updateUserBook(input.userBookId, {

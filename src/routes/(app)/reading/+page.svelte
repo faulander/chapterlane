@@ -3,10 +3,11 @@
 	import { BookOpen } from 'svelte-lucide';
 	import { href } from '$lib/utils/navigation';
 	import * as m from '$lib/paraglide/messages';
+	import ProgressDate from '$lib/components/books/ProgressDate.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import StatusQuickSelect from '$lib/components/books/StatusQuickSelect.svelte';
 
-	let { data } = $props();
+	let { data, form } = $props();
 </script>
 
 <svelte:head>
@@ -16,6 +17,9 @@
 <div class="space-y-6">
 	<h1 class="text-2xl font-bold text-gray-900 dark:text-white">{m.currently_reading_title()}</h1>
 
+	{#if form?.error}
+		<p role="alert" class="text-sm text-red-600 dark:text-red-400">{form.error}</p>
+	{/if}
 	{#if data.books.length === 0}
 		<div
 			class="rounded-lg border border-gray-200 bg-white p-8 text-center dark:border-gray-800 dark:bg-gray-900"
@@ -114,6 +118,7 @@
 										{/each}
 									</select>
 								{/if}
+								<ProgressDate />
 								<Button type="submit" size="sm" variant="secondary">
 									{m.progress_update()}
 								</Button>

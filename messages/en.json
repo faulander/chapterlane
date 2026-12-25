@@ -103,6 +103,8 @@
 	"status_category": "Category",
 	"status_save": "Save",
 	"status_delete_confirm": "Are you sure you want to delete this status?",
+	"progress_date": "Reading date",
+	"progress_invalid_date": "Choose a valid date no later than today.",
 	"progress_title": "Progress",
 	"progress_current_page": "Current Page",
 	"progress_total_pages": "Total Pages",

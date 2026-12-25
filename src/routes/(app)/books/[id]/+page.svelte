@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import * as m from '$lib/paraglide/messages';
 	import { BookOpen, Plus, X } from 'svelte-lucide';
+	import ProgressDate from '$lib/components/books/ProgressDate.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import StatusBadge from '$lib/components/books/StatusBadge.svelte';
 	import StatusQuickSelect from '$lib/components/books/StatusQuickSelect.svelte';
@@ -345,6 +346,7 @@
 						class="min-h-[36px] w-40 rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
 					/>
 				</div>
+				<ProgressDate />
 				<Button type="submit" size="sm">{m.progress_update()}</Button>
 			</form>
 

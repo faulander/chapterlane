@@ -30,7 +30,9 @@ export function createProgressEntry(data: {
 
 export function getProgressHistory(userBookId: string): ProgressEntry[] {
 	return getDb()
-		.prepare('SELECT * FROM progress_entries WHERE user_book_id = ? ORDER BY created_at DESC')
+		.prepare(
+			'SELECT * FROM progress_entries WHERE user_book_id = ? ORDER BY created_at DESC, rowid DESC'
+		)
 		.all(userBookId) as ProgressEntry[];
 }
 
@@ -38,7 +40,7 @@ export function getLatestProgress(userBookId: string): ProgressEntry | null {
 	return (
 		(getDb()
 			.prepare(
-				'SELECT * FROM progress_entries WHERE user_book_id = ? ORDER BY created_at DESC LIMIT 1'
+				'SELECT * FROM progress_entries WHERE user_book_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1'
 			)
 			.get(userBookId) as ProgressEntry) ?? null
 	);
