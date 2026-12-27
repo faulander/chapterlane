@@ -38,7 +38,8 @@ export interface FeedEvent extends ActivityEvent {
 	series_position: number | null;
 }
 
-const FEED_SELECT = `
+function feedSelect(source: 'activity_events' | 'personal_events') {
+	return `
 	SELECT ae.*,
 		u.username as actor_username,
 		u.display_name as actor_display_name,
@@ -47,7 +48,7 @@ const FEED_SELECT = `
 		COALESCE(b.cover_url, b2.cover_url) as book_cover_url,
 		rl.title as series_name,
 		rli.position as series_position
-	FROM activity_events ae
+	FROM ${source} ae
 	JOIN users u ON u.id = ae.actor_user_id
 	LEFT JOIN user_books ub ON ub.id = ae.object_id AND ae.object_type = 'user_book'
 	LEFT JOIN books b ON b.id = ub.book_id
@@ -57,6 +58,9 @@ const FEED_SELECT = `
 	LEFT JOIN reading_list_items rli ON rli.book_id = COALESCE(ub.book_id, json_extract(ae.payload_json, '$.book_id'))
 	LEFT JOIN reading_lists rl ON rl.id = rli.list_id AND rl.user_id = ae.actor_user_id
 `;
+}
+
+const FEED_SELECT = feedSelect('activity_events');
 
 export function getFeedForUser(
 	userId: string,
@@ -83,4 +87,26 @@ export function getUserEvents(userId: string, limit: number = 20): FeedEvent[] {
 			ORDER BY ae.created_at DESC LIMIT ?`
 		)
 		.all(userId, limit) as FeedEvent[];
+}
+
+// Only for the signed-in reader. Social events record posting time and may round
+// to a milestone or omit backfills. Reading history has the actual dates and values.
+export function getPersonalActivity(userId: string, limit: number): FeedEvent[] {
+	return getDb()
+		.prepare(
+			`WITH personal_events AS (
+				SELECT id, actor_user_id, event_type, object_type, object_id, visibility,
+					payload_json, created_at
+				FROM activity_events
+				WHERE actor_user_id = ? AND event_type NOT IN ('progress_logged', 'progress_milestone')
+				UNION ALL
+				SELECT 'reading:' || pe.id, ub.user_id, 'progress_logged', 'user_book', ub.id, 'private',
+					json_object('page', pe.page, 'percent', pe.percent), pe.created_at
+				FROM user_books ub JOIN progress_entries pe ON pe.user_book_id = ub.id
+				WHERE ub.user_id = ?
+			)
+			${feedSelect('personal_events')}
+			ORDER BY ae.created_at DESC LIMIT ?`
+		)
+		.all(userId, userId, limit) as FeedEvent[];
 }

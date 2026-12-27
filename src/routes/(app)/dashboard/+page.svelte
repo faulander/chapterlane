@@ -17,7 +17,7 @@
 		local = true;
 	});
 
-	function dayHeading(createdAt: string, key: string, now: Date): string {
+	function dayHeading(key: string, now: Date): string {
 		const relation = dayRelation(key, now, local);
 		if (relation === 'today') return m.feed_day_today();
 		if (relation === 'yesterday') return m.feed_day_yesterday();
@@ -25,16 +25,17 @@
 			weekday: 'long',
 			day: 'numeric',
 			month: 'long',
-			timeZone: local ? undefined : 'UTC'
-		}).format(new Date(createdAt.replace(' ', 'T') + 'Z'));
+			timeZone: 'UTC'
+		}).format(new Date(key + 'T00:00:00Z'));
 	}
 
 	const feedRows = $derived.by(() => {
 		const now = new Date();
 		let previousKey = '';
 		return data.feed.map((group) => {
-			const key = dayKey(group.latestAt, local);
-			const heading = key === previousKey ? null : dayHeading(group.latestAt, key, now);
+			// A selected reading date must not move to tomorrow when displayed east of UTC.
+			const key = dayKey(group.latestAt, local && !data.ownFeed);
+			const heading = key === previousKey ? null : dayHeading(key, now);
 			previousKey = key;
 			return { group, heading };
 		});
@@ -178,7 +179,7 @@
 								{heading}
 							</p>
 						{/if}
-						<FeedGroupRow {group} />
+						<FeedGroupRow {group} personal={data.ownFeed} />
 					{/each}
 					{#if data.showMore}
 						<a

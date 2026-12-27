@@ -4,7 +4,7 @@
 	import * as m from '$lib/paraglide/messages';
 	import type { FeedGroup, FeedStep } from '$lib/utils/feed-groups';
 
-	let { group }: { group: FeedGroup } = $props();
+	let { group, personal = false }: { group: FeedGroup; personal?: boolean } = $props();
 
 	function stepLabel(step: FeedStep): string {
 		switch (step.kind) {
@@ -37,7 +37,7 @@
 		if (diffMin < 60) return `${diffMin}m ago`;
 		if (diffHr < 24) return `${diffHr}h ago`;
 		if (diffDay < 7) return `${diffDay}d ago`;
-		return date.toLocaleDateString();
+		return date.toLocaleDateString(undefined, { timeZone: personal ? 'UTC' : undefined });
 	}
 </script>
 
@@ -74,7 +74,10 @@
 		</p>
 	</div>
 
-	<span class="shrink-0 text-xs whitespace-nowrap text-gray-500 dark:text-gray-400">
-		{timeAgo(group.latestAt)}
-	</span>
+	<!-- Backdated logs have a day but no real clock time. -->
+	{#if !(personal && group.latestAt.endsWith('23:59:59'))}
+		<span class="shrink-0 text-xs whitespace-nowrap text-gray-500 dark:text-gray-400">
+			{timeAgo(group.latestAt)}
+		</span>
+	{/if}
 </a>

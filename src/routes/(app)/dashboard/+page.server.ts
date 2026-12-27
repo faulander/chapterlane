@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { getFeedForUser, getUserEvents } from '$lib/server/db/feed';
+import { getFeedForUser, getPersonalActivity } from '$lib/server/db/feed';
 import { groupFeedEvents } from '$lib/utils/feed-groups';
 import { getUserBooks } from '$lib/server/db/library';
 import { getSoloStats, getYearActivity } from '$lib/server/db/dashboard-stats';
@@ -17,11 +17,11 @@ export const load: PageServerLoad = async ({ parent, url }) => {
 	let events = getFeedForUser(user.id, FEED_EVENT_LIMIT);
 	let ownFeed = false;
 	if (events.length === 0) {
-		events = getUserEvents(user.id, FEED_EVENT_LIMIT);
+		events = getPersonalActivity(user.id, FEED_EVENT_LIMIT);
 		ownFeed = true;
 	}
 
-	const groups = groupFeedEvents(events);
+	const groups = groupFeedEvents(events, ownFeed ? 'reading-day' : 'rolling');
 	const requested = Number.parseInt(url.searchParams.get('feed') ?? '', 10);
 	const feedLimit = Number.isSafeInteger(requested)
 		? Math.max(FEED_PAGE_SIZE, Math.min(requested, FEED_EVENT_LIMIT))

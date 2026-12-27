@@ -30,6 +30,24 @@ const progress = (created_at: string, percent: number, extra: Partial<FeedEventL
 	});
 
 describe('groupFeedEvents', () => {
+	it('keeps each personal reading day even across consecutive backfills', () => {
+		const groups = groupFeedEvents(
+			[
+				progress('2026-12-26 23:59:59', 33),
+				progress('2026-12-25 23:59:59', 26),
+				progress('2026-12-25 18:10:02', 20),
+				progress('2026-12-24 09:23:41', 5)
+			],
+			'reading-day'
+		);
+
+		expect(groups.map((g) => [dayKey(g.latestAt, false), g.percent, g.eventCount])).toEqual([
+			['2026-12-26', 33, 1],
+			['2026-12-25', 26, 2],
+			['2026-12-24', 5, 1]
+		]);
+	});
+
 	it('merges one reader’s updates to one book into a single group with the latest progress', () => {
 		const groups = groupFeedEvents([
 			progress('2026-10-01 18:00:00', 45),

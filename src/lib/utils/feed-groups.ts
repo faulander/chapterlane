@@ -101,7 +101,10 @@ interface OpenGroup {
  * A finished book is never merged and also ends the run it belongs to, so a
  * re-read starts a fresh group. Groups are ordered by their newest event.
  */
-export function groupFeedEvents(events: FeedEventLike[]): FeedGroup[] {
+export function groupFeedEvents(
+	events: FeedEventLike[],
+	grouping: 'reading-day' | 'rolling' = 'rolling'
+): FeedGroup[] {
 	const ordered = [...events].sort((a, b) =>
 		a.created_at === b.created_at
 			? b.id.localeCompare(a.id)
@@ -111,7 +114,8 @@ export function groupFeedEvents(events: FeedEventLike[]): FeedGroup[] {
 	const latestByKey = new Map<string, OpenGroup>();
 
 	for (const event of ordered) {
-		const key = `${event.actor_user_id}:${event.book_id ?? event.id}`;
+		const day = grouping === 'reading-day' ? event.created_at.slice(0, 10) : '';
+		const key = `${event.actor_user_id}:${event.book_id ?? event.id}:${day}`;
 		const ms = toMs(event.created_at);
 
 		if (event.event_type === 'book_completed') {
