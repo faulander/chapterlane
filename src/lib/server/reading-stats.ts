@@ -100,6 +100,20 @@ export function summarize(
 			longest = Math.max(longest, run);
 			return { day, pages: value.pages, titles: Array.from(value.ids, (id) => titles.get(id)!) };
 		});
+	// Keep calendar years separate even in the all-time view.
+	const monthlyPages = new Map<string, number>();
+	for (const { day, pages } of activity) {
+		const month = day.slice(0, 7);
+		if (pages > 0) monthlyPages.set(month, (monthlyPages.get(month) ?? 0) + pages);
+	}
+	const best = [...monthlyPages].sort((a, b) => b[1] - a[1])[0];
+	const bestMonth = best
+		? {
+				month: best[0],
+				pages: best[1],
+				books: selected.filter((book) => book.finish?.startsWith(best[0])).length
+			}
+		: null;
 	const oldAuthors = new Set(
 		completed
 			.filter((b) => year && b.finish && b.finish.slice(0, 4) < String(year))
@@ -130,7 +144,7 @@ export function summarize(
 		priorAverage: average(prior),
 		priorCount: prior.filter((b) => year !== current || b.finish!.slice(5) <= today.slice(5))
 			.length,
-		bestMonth: rank(selected.flatMap((b) => (b.finish ? [b.finish.slice(0, 7)] : [])))[0] ?? null,
+		bestMonth,
 		newAuthors: authors.filter((a) => !oldAuthors.has(a.name)).length,
 		authors: authors.slice(0, 10),
 		languages: rank(selected.map((b) => b.language)),

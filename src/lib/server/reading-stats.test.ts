@@ -62,6 +62,27 @@ describe('reading stats', () => {
 		expect(result.library.authors.wanted).toEqual([{ name: 'Ben', count: 1 }]);
 		expect(result.library.total).toBe(3);
 	});
+	it('ranks calendar months by pages, including months without a finish', () => {
+		const library = [book, { ...book, id: 'b', status: 'active', finish: null }];
+		const logs = [
+			{ id: 'b', day: '2025-01-02', page: 200, place: null },
+			{ id: 'b', day: '2026-02-02', page: 410, place: null },
+			{ id: 'b', day: '2026-02-10', page: 520, place: null }
+		];
+		for (const year of [2026, null]) {
+			expect(summarize(library, logs, year, '2026-03-01').bestMonth).toEqual({
+				month: '2026-02',
+				pages: 320,
+				books: 0
+			});
+		}
+		expect(summarize(library, logs.slice(0, 2), 2026, '2026-03-01').bestMonth).toEqual({
+			month: '2026-01',
+			pages: 300,
+			books: 1
+		});
+		expect(summarize([{ ...book, pages: null }], [], 2026, '2026-03-01').bestMonth).toBeNull();
+	});
 	it('handles empty years', () => {
 		const result = summarize([], [], 2026, '2026-02-01');
 		expect(result.activity).toEqual([]);

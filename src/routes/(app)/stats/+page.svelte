@@ -70,8 +70,9 @@
 			{
 				icon: CalendarDays,
 				label: m.stats_month(),
-				title: data.bestMonth ? month(data.bestMonth.name) : '',
-				value: data.bestMonth ? count(data.bestMonth.count) : ''
+				title: data.bestMonth ? month(data.bestMonth.month) : '',
+				value: data.bestMonth ? m.stats_pages({ n: number(data.bestMonth.pages) }) : '',
+				detail: data.bestMonth ? `(${count(data.bestMonth.books)})` : ''
 			},
 			{
 				icon: Feather,
@@ -331,7 +332,12 @@
 								{r.book?.title ?? r.title}
 							</p>
 						</div>
-						<b class="text-sm">{r.value}</b>
+						<div class="text-right text-sm">
+							<b>{r.value}</b>
+							{#if r.detail}<span class="block text-xs text-gray-500 dark:text-gray-400"
+									>{r.detail}</span
+								>{/if}
+						</div>
 					</div>
 				{/each}
 			</section>
@@ -391,13 +397,13 @@
 			</div>
 		</section>
 		<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-			{#if data.year || data.bestMonth}
+			{#if data.year || finishDays.some(Boolean)}
 				<section class="panel">
 					<h2>{m.stats_insights()}</h2>
 					{#if data.year && data.newAuthors}<p class="mt-4 text-sm">
 							{data.newAuthors === 1 ? m.stats_new_one() : m.stats_new({ n: data.newAuthors })}
 						</p>{/if}
-					{#if data.bestMonth}<p class="muted mt-4">{m.stats_weekday()}</p>
+					{#if finishDays.some(Boolean)}<p class="muted mt-4">{m.stats_weekday()}</p>
 						<strong>{favorite(finishDays)}</strong>{/if}
 					{#if data.year && data.average && data.priorAverage && data.average !== data.priorAverage}
 						<p class="mt-4 text-sm">
