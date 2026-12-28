@@ -102,6 +102,7 @@
 								<input type="hidden" name="user_book_id" value={book.id} />
 								<input
 									name="page"
+									required
 									type="number"
 									min="0"
 									placeholder={m.progress_current_page()}

@@ -40,7 +40,9 @@ export function getLatestProgress(userBookId: string): ProgressEntry | null {
 	return (
 		(getDb()
 			.prepare(
-				'SELECT * FROM progress_entries WHERE user_book_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1'
+				`SELECT * FROM progress_entries
+				WHERE user_book_id = ? AND (page IS NOT NULL OR percent IS NOT NULL)
+				ORDER BY created_at DESC, rowid DESC LIMIT 1`
 			)
 			.get(userBookId) as ProgressEntry) ?? null
 	);

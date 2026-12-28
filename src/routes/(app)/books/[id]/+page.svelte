@@ -8,6 +8,8 @@
 	import StatusQuickSelect from '$lib/components/books/StatusQuickSelect.svelte';
 
 	let { data, form } = $props();
+	let progressPage = $state<number | undefined>();
+	let progressPercent = $state<number | undefined>();
 	const { book, translations } = $derived(data);
 	const currentStatus = $derived(
 		data.statuses.find((s) => s.id === data.userBook?.current_status_id)
@@ -290,7 +292,7 @@
 				</div>
 			{/if}
 
-			<!-- Log progress form -->
+			<p class="text-xs text-gray-500 dark:text-gray-400">{m.progress_required()}</p>
 			<form method="POST" action="?/logProgress" use:enhance class="flex flex-wrap items-end gap-2">
 				<div class="space-y-1">
 					<label for="page" class="text-xs text-gray-500 dark:text-gray-400"
@@ -299,6 +301,8 @@
 					<input
 						id="page"
 						name="page"
+						bind:value={progressPage}
+						required={progressPercent == null}
 						type="number"
 						min="0"
 						class="min-h-[36px] w-20 rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -311,6 +315,8 @@
 					<input
 						id="percent"
 						name="percent"
+						bind:value={progressPercent}
+						required={progressPage == null}
 						type="number"
 						min="0"
 						max="100"

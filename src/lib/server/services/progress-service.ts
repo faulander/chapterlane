@@ -1,6 +1,6 @@
 import { createLogger } from '../utils/logger';
 import { progressTimestamp } from '../progress-date';
-import { progress_invalid_date } from '$lib/paraglide/messages';
+import { progress_invalid_date, progress_required } from '$lib/paraglide/messages';
 import { createProgressEntry, getLatestProgress } from '../db/progress';
 import { getUserBookById, updateUserBook } from '../db/library';
 import { getBookById } from '../db/books';
@@ -23,13 +23,13 @@ export function logManualProgress(userId: string, userBookId: string, data: Form
 	const readAt = day ? progressTimestamp(day, String(data.get('time_zone') ?? '')) : undefined;
 	if (readAt === null) return { success: false as const, error: progress_invalid_date() };
 
-	const page = data.get('page');
-	const percent = data.get('percent');
+	const page = String(data.get('page') ?? '').trim();
+	const percent = String(data.get('percent') ?? '').trim();
 	return logProgress(
 		{
 			userBookId,
-			page: page ? parseInt(String(page), 10) : null,
-			percent: percent ? parseFloat(String(percent)) : null,
+			page: page ? Number(page) : null,
+			percent: percent ? Number(percent) : null,
 			readingPlaceId: String(data.get('reading_place_id') ?? '') || null,
 			note: String(data.get('note') ?? '') || null,
 			readAt
@@ -42,6 +42,16 @@ export function logProgress(
 	input: LogProgressInput,
 	userId?: string
 ): { success: true } | { success: false; error: string } {
+	const page = input.page ?? null;
+	let percent = input.percent ?? null;
+	if (
+		(page == null && percent == null) ||
+		(page != null && (!Number.isSafeInteger(page) || page < 0)) ||
+		(percent != null && (!Number.isFinite(percent) || percent < 0 || percent > 100))
+	) {
+		return { success: false, error: progress_required() };
+	}
+
 	const userBook = getUserBookById(input.userBookId);
 	if (!userBook || (userId && userBook.user_id !== userId))
 		return { success: false, error: 'Book not found in library' };
@@ -58,10 +68,7 @@ export function logProgress(
 	}
 
 	// Calculate percent from page if possible
-	let percent = input.percent ?? null;
-	const page = input.page ?? null;
-
-	if (page !== null && userBook.user_total_pages && !percent) {
+	if (page !== null && userBook.user_total_pages && percent === null) {
 		percent = Math.round((page / userBook.user_total_pages) * 10000) / 100;
 	}
 

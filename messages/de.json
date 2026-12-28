@@ -104,6 +104,7 @@
 	"status_save": "Speichern",
 	"status_delete_confirm": "Möchtest du diesen Status wirklich löschen?",
 	"progress_date": "Lesedatum",
+	"progress_required": "Gib eine Seitenzahl oder einen Prozentwert ein.",
 	"progress_invalid_date": "Wähle ein gültiges Datum bis einschließlich heute.",
 	"progress_title": "Fortschritt",
 	"progress_current_page": "Aktuelle Seite",
