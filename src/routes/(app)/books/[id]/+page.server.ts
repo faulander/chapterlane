@@ -17,7 +17,6 @@ import {
 } from '$lib/server/db/shelves';
 import { getProgressHistory } from '$lib/server/db/progress';
 import { getUserReadingPlaces } from '$lib/server/db/reading-places';
-import { logManualProgress } from '$lib/server/services/progress-service';
 import { emitStatusChanged, emitBookCompleted, emitEvent } from '$lib/server/services/feed-service';
 import { getBookById } from '$lib/server/db/books';
 
@@ -142,14 +141,6 @@ export const actions: Actions = {
 		if (!userBook) return fail(400, { error: 'Book not in library' });
 
 		addBookToShelf(shelfId, userBook.id);
-	},
-
-	logProgress: async ({ request, params, locals }) => {
-		const userBook = getUserBook(locals.user!.id, params.id);
-		if (!userBook) return fail(400, { error: 'Book not in library' });
-
-		const result = logManualProgress(locals.user!.id, userBook.id, await request.formData());
-		if (!result.success) return fail(400, { error: result.error });
 	},
 
 	updateTotalPages: async ({ request, params, locals }) => {

@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { getFeedForUser, getPersonalActivity } from '$lib/server/db/feed';
 import { groupFeedEvents } from '$lib/utils/feed-groups';
 import { getUserBooks } from '$lib/server/db/library';
+import { getUserReadingPlaces } from '$lib/server/db/reading-places';
 import { getSoloStats, getYearActivity } from '$lib/server/db/dashboard-stats';
 import { setYearlyBookGoal } from '$lib/server/db/users';
 
@@ -40,6 +41,7 @@ export const load: PageServerLoad = async ({ parent, url }) => {
 					}
 				: null,
 		activeBooks,
+		readingPlaces: getUserReadingPlaces(user.id),
 		stats: getSoloStats(user.id, user.yearly_book_goal, now),
 		yearActivity: getYearActivity(user.id, now.getUTCFullYear()),
 		today: now.toISOString().slice(0, 10)

@@ -1,13 +1,11 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { BookOpen } from 'svelte-lucide';
 	import { href } from '$lib/utils/navigation';
 	import * as m from '$lib/paraglide/messages';
-	import ProgressDate from '$lib/components/books/ProgressDate.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import QuickProgress from '$lib/components/books/QuickProgress.svelte';
 	import StatusQuickSelect from '$lib/components/books/StatusQuickSelect.svelte';
 
-	let { data, form } = $props();
+	let { data } = $props();
 </script>
 
 <svelte:head>
@@ -17,9 +15,6 @@
 <div class="space-y-6">
 	<h1 class="text-2xl font-bold text-gray-900 dark:text-white">{m.currently_reading_title()}</h1>
 
-	{#if form?.error}
-		<p role="alert" class="text-sm text-red-600 dark:text-red-400">{form.error}</p>
-	{/if}
 	{#if data.books.length === 0}
 		<div
 			class="rounded-lg border border-gray-200 bg-white p-8 text-center dark:border-gray-800 dark:bg-gray-900"
@@ -92,38 +87,14 @@
 								</div>
 							{/if}
 
-							<!-- Quick progress form -->
-							<form
-								method="POST"
-								action="?/logProgress"
-								use:enhance
-								class="flex flex-wrap items-end gap-2"
-							>
-								<input type="hidden" name="user_book_id" value={book.id} />
-								<input
-									name="page"
-									required
-									type="number"
-									min="0"
-									placeholder={m.progress_current_page()}
-									class="min-h-[36px] w-20 rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-								/>
-								{#if data.readingPlaces.length > 0}
-									<select
-										name="reading_place_id"
-										class="min-h-[36px] rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-									>
-										<option value="">{m.progress_reading_place()}</option>
-										{#each data.readingPlaces as place (place.id)}
-											<option value={place.id}>{place.name}</option>
-										{/each}
-									</select>
-								{/if}
-								<ProgressDate />
-								<Button type="submit" size="sm" variant="secondary">
-									{m.progress_update()}
-								</Button>
-							</form>
+							<QuickProgress
+								userBookId={book.id}
+								title={book.display_title}
+								currentPage={book.current_page}
+								currentPercent={book.current_percent}
+								totalPages={book.user_total_pages}
+								readingPlaces={data.readingPlaces}
+							/>
 						</div>
 					</div>
 				</div>

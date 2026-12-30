@@ -5,6 +5,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import * as m from '$lib/paraglide/messages';
 	import { dayKey, dayRelation } from '$lib/utils/feed-groups';
+	import QuickProgress from '$lib/components/books/QuickProgress.svelte';
 	import FeedGroupRow from '$lib/components/feed/FeedGroupRow.svelte';
 	import YearBand from '$lib/components/dashboard/YearBand.svelte';
 
@@ -46,7 +47,8 @@
 	<title>{m.nav_dashboard()} | {m.app_name()}</title>
 </svelte:head>
 
-<div class="space-y-8">
+<!-- On phones the current books come first, so logging progress needs no scrolling. -->
+<div class="flex flex-col gap-8">
 	<YearBand
 		stats={data.stats}
 		activity={data.yearActivity}
@@ -54,9 +56,9 @@
 		goalError={!!form?.goalError}
 	/>
 
-	<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-		<div class="space-y-8">
-			<section aria-labelledby="reading-now">
+	<div class="contents gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+		<div class="contents lg:block lg:space-y-8">
+			<section aria-labelledby="reading-now" class="order-first lg:order-none">
 				<div class="mb-3 flex items-center justify-between gap-3">
 					<h2 id="reading-now" class="text-sm font-semibold text-gray-900 dark:text-white">
 						{m.dash_reading_now()}
@@ -75,11 +77,10 @@
 					<ul class="space-y-3">
 						{#each data.activeBooks as book (book.id)}
 							{@const percent = Math.min(100, Math.round(book.current_percent ?? 0))}
-							<li>
-								<a
-									href={href(`/books/${book.book_id}`)}
-									class="group flex gap-4 rounded-lg border border-gray-200 bg-white p-3 hover:border-gray-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700"
-								>
+							<li
+								class="space-y-3 rounded-lg border border-gray-200 bg-white p-3 hover:border-gray-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700"
+							>
+								<a href={href(`/books/${book.book_id}`)} class="group flex gap-4">
 									{#if book.cover_url}
 										<img
 											src={book.cover_url}
@@ -123,6 +124,14 @@
 										</div>
 									</div>
 								</a>
+								<QuickProgress
+									userBookId={book.id}
+									title={book.display_title}
+									currentPage={book.current_page}
+									currentPercent={book.current_percent}
+									totalPages={book.user_total_pages}
+									readingPlaces={data.readingPlaces}
+								/>
 							</li>
 						{/each}
 					</ul>

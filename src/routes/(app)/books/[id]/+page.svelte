@@ -2,14 +2,12 @@
 	import { enhance } from '$app/forms';
 	import * as m from '$lib/paraglide/messages';
 	import { BookOpen, Plus, X } from 'svelte-lucide';
-	import ProgressDate from '$lib/components/books/ProgressDate.svelte';
+	import QuickProgress from '$lib/components/books/QuickProgress.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import StatusBadge from '$lib/components/books/StatusBadge.svelte';
 	import StatusQuickSelect from '$lib/components/books/StatusQuickSelect.svelte';
 
 	let { data, form } = $props();
-	let progressPage = $state<number | undefined>();
-	let progressPercent = $state<number | undefined>();
 	const { book, translations } = $derived(data);
 	const currentStatus = $derived(
 		data.statuses.find((s) => s.id === data.userBook?.current_status_id)
@@ -254,19 +252,6 @@
 		</div>
 	</section>
 
-	{#if book.description}
-		<section
-			class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900"
-		>
-			<h2 class="mb-3 text-lg font-semibold text-gray-950 dark:text-white">
-				{m.book_description_heading()}
-			</h2>
-			<div class="prose max-w-none dark:prose-invert">
-				<p>{book.description}</p>
-			</div>
-		</section>
-	{/if}
-
 	<!-- Progress section (only for active books) -->
 	{#if data.userBook && currentStatus?.system_category === 'active'}
 		<div
@@ -292,69 +277,14 @@
 				</div>
 			{/if}
 
-			<p class="text-xs text-gray-500 dark:text-gray-400">{m.progress_required()}</p>
-			<form method="POST" action="?/logProgress" use:enhance class="flex flex-wrap items-end gap-2">
-				<div class="space-y-1">
-					<label for="page" class="text-xs text-gray-500 dark:text-gray-400"
-						>{m.progress_current_page()}</label
-					>
-					<input
-						id="page"
-						name="page"
-						bind:value={progressPage}
-						required={progressPercent == null}
-						type="number"
-						min="0"
-						class="min-h-[36px] w-20 rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-					/>
-				</div>
-				<div class="space-y-1">
-					<label for="percent" class="text-xs text-gray-500 dark:text-gray-400"
-						>{m.progress_percent()}</label
-					>
-					<input
-						id="percent"
-						name="percent"
-						bind:value={progressPercent}
-						required={progressPage == null}
-						type="number"
-						min="0"
-						max="100"
-						step="0.1"
-						class="min-h-[36px] w-20 rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-					/>
-				</div>
-				{#if data.readingPlaces.length > 0}
-					<div class="space-y-1">
-						<label for="reading_place_id" class="text-xs text-gray-500 dark:text-gray-400"
-							>{m.progress_reading_place()}</label
-						>
-						<select
-							id="reading_place_id"
-							name="reading_place_id"
-							class="min-h-[36px] rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-						>
-							<option value="">—</option>
-							{#each data.readingPlaces as place (place.id)}
-								<option value={place.id}>{place.name}</option>
-							{/each}
-						</select>
-					</div>
-				{/if}
-				<div class="space-y-1">
-					<label for="note" class="text-xs text-gray-500 dark:text-gray-400"
-						>{m.progress_note()}</label
-					>
-					<input
-						id="note"
-						name="note"
-						type="text"
-						class="min-h-[36px] w-40 rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-					/>
-				</div>
-				<ProgressDate />
-				<Button type="submit" size="sm">{m.progress_update()}</Button>
-			</form>
+			<QuickProgress
+				userBookId={data.userBook.id}
+				title={book.display_title}
+				currentPage={data.userBook.current_page}
+				currentPercent={data.userBook.current_percent}
+				totalPages={data.userBook.user_total_pages}
+				readingPlaces={data.readingPlaces}
+			/>
 
 			<!-- Progress history -->
 			{#if data.progressHistory.length > 0}
@@ -377,6 +307,19 @@
 				</div>
 			{/if}
 		</div>
+	{/if}
+
+	{#if book.description}
+		<section
+			class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900"
+		>
+			<h2 class="mb-3 text-lg font-semibold text-gray-950 dark:text-white">
+				{m.book_description_heading()}
+			</h2>
+			<div class="prose max-w-none dark:prose-invert">
+				<p>{book.description}</p>
+			</div>
+		</section>
 	{/if}
 
 	{#if translations.length > 0}

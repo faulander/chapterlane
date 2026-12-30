@@ -1,6 +1,10 @@
 import { createLogger } from '../utils/logger';
 import { progressTimestamp } from '../progress-date';
-import { progress_invalid_date, progress_required } from '$lib/paraglide/messages';
+import {
+	progress_invalid_date,
+	progress_page_too_high,
+	progress_required
+} from '$lib/paraglide/messages';
 import { createProgressEntry, getLatestProgress } from '../db/progress';
 import { getUserBookById, updateUserBook } from '../db/library';
 import { getBookById } from '../db/books';
@@ -55,6 +59,10 @@ export function logProgress(
 	const userBook = getUserBookById(input.userBookId);
 	if (!userBook || (userId && userBook.user_id !== userId))
 		return { success: false, error: 'Book not found in library' };
+	const total = userBook.user_total_pages;
+	if (page !== null && total && page > total) {
+		return { success: false, error: progress_page_too_high({ total }) };
+	}
 
 	// Check that book is in an Active status
 	if (userBook.current_status_id) {
