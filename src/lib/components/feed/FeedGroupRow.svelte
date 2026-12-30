@@ -2,9 +2,14 @@
 	import { BookOpen } from 'svelte-lucide';
 	import { href } from '$lib/utils/navigation';
 	import * as m from '$lib/paraglide/messages';
-	import type { FeedGroup, FeedStep } from '$lib/utils/feed-groups';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { feedAge, type FeedGroup, type FeedStep } from '$lib/utils/feed-groups';
 
-	let { group, personal = false }: { group: FeedGroup; personal?: boolean } = $props();
+	let {
+		group,
+		personal = false,
+		local = false
+	}: { group: FeedGroup; personal?: boolean; local?: boolean } = $props();
 
 	function stepLabel(step: FeedStep): string {
 		switch (step.kind) {
@@ -27,18 +32,18 @@
 		}
 	}
 
-	function timeAgo(dateStr: string): string {
-		const date = new Date(dateStr.replace(' ', 'T') + 'Z');
-		const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
-		const diffHr = Math.floor(diffMin / 60);
-		const diffDay = Math.floor(diffHr / 24);
-
-		if (diffMin < 1) return 'just now';
-		if (diffMin < 60) return `${diffMin}m ago`;
-		if (diffHr < 24) return `${diffHr}h ago`;
-		if (diffDay < 7) return `${diffDay}d ago`;
-		return date.toLocaleDateString(undefined, { timeZone: personal ? 'UTC' : undefined });
-	}
+	const age = $derived.by(() => {
+		const { unit, value } = feedAge(group.latestAt, new Date(), { personal, local });
+		if (unit === 'date') {
+			return value.toLocaleDateString(getLocale(), {
+				timeZone: personal || !local ? 'UTC' : undefined
+			});
+		}
+		return new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto', style: 'short' }).format(
+			-value,
+			unit
+		);
+	});
 </script>
 
 <a
@@ -74,10 +79,5 @@
 		</p>
 	</div>
 
-	<!-- Backdated logs have a day but no real clock time. -->
-	{#if !(personal && group.latestAt.endsWith('23:59:59'))}
-		<span class="shrink-0 text-xs whitespace-nowrap text-gray-500 dark:text-gray-400">
-			{timeAgo(group.latestAt)}
-		</span>
-	{/if}
+	<span class="shrink-0 text-xs whitespace-nowrap text-gray-500 dark:text-gray-400">{age}</span>
 </a>

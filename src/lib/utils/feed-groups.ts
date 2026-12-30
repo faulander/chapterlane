@@ -201,3 +201,34 @@ export function dayRelation(
 	else yesterday.setUTCDate(yesterday.getUTCDate() - 1);
 	return key === dayKeyOfMs(yesterday.getTime(), local) ? 'yesterday' : 'date';
 }
+
+export type FeedAge =
+	| { unit: 'second' | 'minute' | 'hour' | 'day'; value: number }
+	| { unit: 'date'; value: Date };
+
+/**
+ * Age of a feed row. Reading history is counted in calendar days once it is a day old,
+ * and always when it was backdated: those entries have a day but no real clock time.
+ */
+export function feedAge(
+	createdAt: string,
+	now: Date,
+	{ personal = false, local = false } = {}
+): FeedAge {
+	const ms = toMs(createdAt);
+	const minutes = Math.max(0, Math.floor((now.getTime() - ms) / 60000));
+	const backdated = personal && createdAt.endsWith('23:59:59');
+	if (!backdated) {
+		if (minutes < 1) return { unit: 'second', value: 0 };
+		if (minutes < 60) return { unit: 'minute', value: minutes };
+		if (minutes < 24 * 60) return { unit: 'hour', value: Math.floor(minutes / 60) };
+	}
+	const days = personal
+		? Math.max(
+				0,
+				(Date.parse(dayKeyOfMs(now.getTime(), local)) - Date.parse(createdAt.slice(0, 10))) /
+					(24 * 60 * 60 * 1000)
+			)
+		: Math.floor(minutes / (24 * 60));
+	return days < 7 ? { unit: 'day', value: days } : { unit: 'date', value: new Date(ms) };
+}

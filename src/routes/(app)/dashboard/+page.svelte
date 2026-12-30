@@ -188,7 +188,7 @@
 								{heading}
 							</p>
 						{/if}
-						<FeedGroupRow {group} personal={data.ownFeed} />
+						<FeedGroupRow {group} personal={data.ownFeed} {local} />
 					{/each}
 					{#if data.showMore}
 						<a
